@@ -68,6 +68,11 @@ HMake was going to support this anyway as
 this allows for the consumption of prebuilt libraries shipped with
 modules / header-units ifc files which is not possible at the moment.
 
+I am not sure, but, a variant of this could be that IDE intellisense establishes dependencies,
+and then writes a JSON file in the build-dir with this information.
+HMake reads this JSON file to establish the dependency relationships instead of
+scanning the module files.
+
 ### 3)
 
 Earlier, the link to the issue was given that MSVC does not consider header-units
@@ -214,8 +219,11 @@ advantages that:
    But this might not be an effective solution anymore as building modules is not
    embarrassingly parallel.
 
+## Conclusion
 
-
+2 will be implemented in HMake.
+The implementation of 3,4,5 will be contingent on compiler behavior and
+adoption of these recommendations.
 
 
 
