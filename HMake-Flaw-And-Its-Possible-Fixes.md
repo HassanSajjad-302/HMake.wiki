@@ -1,5 +1,6 @@
 ## A Brief Introduction
 
+
 HMake, as of writing, is the only build system in the market to support C++20 header-units.
 It makes them available through a very concise API.
 Further, it provides header-files to header-units drop-in replacement.
@@ -136,7 +137,13 @@ HMake loads this driver dll or the compiler dll.
 Now it calls the following symbols ```newCompile``` and ```resumeCompile```.
 
 ```cpp
-// Those char pointers that are pointing to the path are whcar_t* in-case of Windows
+struct String
+{
+    const char *ptr;
+    unsigned long size;
+};
+
+// Those char pointers that are pointing to the path are platform dependent i.e. whcar_t* in-case of Windows
 struct CompileOutput
 {
     // if (!completed && !errorOccurred), then pointer to the compiler state to be preserved by the build-system, else
@@ -144,30 +151,25 @@ struct CompileOutput
     void *compilerState;
 
     // if (completed || errorOccurred), then compiler output and errorOutput, else nullptr
-    const char *stdout;
-    unsigned long long stdOutSize;
+    String stdout;
+    String stderr;
 
-    const char *stderr;
-    unsigned long long stderrSize;
+    // if (!completed && !errorOccurred), then the header-unit path the compiler is waiting on if any,
+    // else if(completed && !errorOccurred), then the pointer to the returned ifcFile if any, else
+    // nullptr
+    String ifcFileOrHeaderUnitPath;
 
-    // if (!completed && !errorOccurred), then if the compiler is waiting on a header-unit compilation, pointer to
-    // header-unit path, else nullptr
-    const char *ifcFileOrHeaderUnitPath;
-    unsigned long long ifcFileOrHeaderUnitPathSize;
-
-    // if (!completed && !errorOccurred), then if the compiler is waiting on a module compilation, pointer to
-    // module-name, else nullptr
-    const char *objectFileOrModuleName;
-    unsigned long long objectFileOrModuleNameSize;
+    // if (!completed && !errorOccurred), then the name of the module the compiler is waiting on if any,
+    // else if(completed && !errorOccurred), then the pointer to the returned objectFile if any, else
+    // nullptr
+    String objectFileOrModuleName;
 
     // if completed == true, then the logicalName of exported module if any.
-    const char *logicalName;
+    String logicalName;
 
-    // Following is array size, the next is array of header-file path pointer, the next is array of header-file path
-    // size. These values are assigned if completed == true, else nullptr.
-    unsigned long long headerIncludesCount;
-    const char **headerIncludes;
-    unsigned long long *headerIncludeSize;
+    // Following is the array size, next is the array of header-includes.
+    unsigned long headerIncludesCount;
+    String *headerIncludes;
 
     // true if compilation succeeded, false otherwise
     bool completed;
@@ -176,35 +178,33 @@ struct CompileOutput
     bool errorOccurred;
 };
 
-struct File
-{
-    const char *ptr;
-    unsigned long long size;
-};
-
-CompileOutput newCompile(const char *compileCommand, unsigned long compileCommandSize,
-                         File (*getFileContents)(const char *filePath, unsigned long filePathSize));
-CompileOutput resumeCompile(void *compilerState, const char *ifcFile, unsigned long ifcFileSize,
-                            File (*getFileContents)(const char *filePath, unsigned long filePathSize));
+CompileOutput newCompile(String compileCommand,
+                         String (*getFileContents)(String filePath));
+CompileOutput resumeCompile(void *compilerState, String ifcFile);
+String getObjectFile(String ifcFile);
 ```
 
 The compiler calls ```newCompile``` function passing it the
-compile-command pointer for the module file.
+compile-command for the module file.
 The compile command, however, does not include any dependencies.
-If the compiler sees an import of a module, it sets the ```objectFileOrModuleName``` pointer
-to the required module name and sets the value of ```objectFileOrModuleNameSize``` to the
-size of the module name string of the ```CompileOutput``` return value.
+If the compiler sees an import of a module, it sets the ```objectFileOrModuleName``` String
+of the ```CompileOutput``` return value.
 Same is the case for header-units but as mentioned in declaration,
-different symbols are used.
+ifcFileOrHeaderUnitPath is used.
 The build-system now will preserve the ```compilerState``` and
 will check if the required file is already built, or it needs to be built, or it is being built.
 Only after the file is available,
-the build-system will call ```resumeCompile``` function passing it the pointer to
-the ifcFile and the size of the ifcFile.
+the build-system will call ```resumeCompile``` function passing it the ifcFile.
 ```resumeCompile``` is called until file has no dependency not provided and the compilation
 succeeds.
-Another argument ```getFileContents``` is passed to both of these functions.
-This argument is used by the compiler to get file contents of any file instead of reading itself.
+If only the ifcFile is returned and no objectFile on compilation completion,
+the build-system assumes that the compiler is using 2-phase model.
+In this case,
+on a different thread it will call ```getObjectFile``` to get objectFile.
+Distinction between the two models is discussed here:
+https://gitlab.kitware.com/cmake/cmake/-/issues/18355#note_1329192.
+The argument ```getFileContents``` is used by the compiler to get file contents of any file
+instead of reading itself.
 This means that a file does not get read twice for different compilations.
 As compilation completes, build-system will write ifc and object files to the memory as-well.
 
