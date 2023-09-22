@@ -192,24 +192,23 @@ compile_command for the module file.
 The compile command, however, does not include any dependencies.
 If the compiler sees an import of a module, it sets the ```module_name_or_object_file``` string
 of the ```compile_output``` return value.
-Same is the case for header-units but as mentioned in declaration,
-header_unit_path_or_bmi_file is used.
-The build-system now will preserve the ```compiler_state``` and
+If the compiler sees an import of a header unit, it sets the ```header_unit_path_or_bmi_file``` string
+of the ```compile_output``` return value.
+The build system now will preserve the ```compiler_state``` and
 will check if the required file is already built, or it needs to be built, or it is being built.
 Only after the file is available,
-the build-system will call ```resume_compile``` function passing it the bmi_file.
+the build system will call ```resume_compile``` function passing it the BMI file.
 ```resume_compile``` is called until file has no dependency not provided and the compilation
 succeeds.
-If only the bmi_file is returned and no objectFile on compilation completion,
-the build-system assumes that the compiler is using 2-phase model.
-In this case,
-on a different thread it will call ```get_object_file``` to get objectFile.
+If only the BMI file is returned and no object file on compilation completion,
+the build system assumes that the compiler is using ```two phase``` model.
+In this case, it will later call ```get_object_file``` to get the object file.
 Distinction between the two models is discussed here:
 https://gitlab.kitware.com/cmake/cmake/-/issues/18355#note_1329192.
 The argument ```get_file_contents``` is used by the compiler to get file contents of any file
 instead of reading itself.
 This means that a file does not get read twice for different compilations.
-As compilation completes, build-system will write ifc and object files to the memory as-well.
+As compilation completes, build-system will write ifc and object files to the disk as-well.
 
 This solution does not have the drawbacks of the above solution with the added
 advantages that:
