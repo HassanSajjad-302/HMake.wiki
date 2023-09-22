@@ -159,12 +159,12 @@ struct compile_output
     // if (!completed), then the header-unit path the compiler is waiting on if any,
     // else if (completed && !error_occurred), then the pointer to the returned bmi_file if any, else
     // nullptr
-    string bmi_file_or_header_unit_path;
+    string header_unit_path_or_bmi_file;
 
     // if (!completed), then the name of the module the compiler is waiting on if any,
     // else if (completed && !error_occurred), then the pointer to the returned objectFile if any, else
     // nullptr
-    string object_file_or_module_name;
+    string module_name_or_object_file;
 
     // if (completed && !error_occurred), then the logical_name of exported module if any.
     string logical_name;
@@ -190,10 +190,10 @@ string get_object_file(string bmi_file);
 The compiler calls ```new_compile``` function passing it the
 compile_command for the module file.
 The compile command, however, does not include any dependencies.
-If the compiler sees an import of a module, it sets the ```object_file_or_module_name``` string
+If the compiler sees an import of a module, it sets the ```module_name_or_object_file``` string
 of the ```compile_output``` return value.
 Same is the case for header-units but as mentioned in declaration,
-bmi_file_or_header_unit_path is used.
+header_unit_path_or_bmi_file is used.
 The build-system now will preserve the ```compiler_state``` and
 will check if the required file is already built, or it needs to be built, or it is being built.
 Only after the file is available,
