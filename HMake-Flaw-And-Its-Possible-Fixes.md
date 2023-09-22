@@ -173,7 +173,7 @@ struct compile_output
     unsigned long header_includes_count;
     string *header_includes;
 
-    // true if compilation completes, false otherwise
+    // true if compilation completes or an error occurs, false otherwise
     bool completed;
 
     // if (completed), then true if an error occurred, false otherwise.
