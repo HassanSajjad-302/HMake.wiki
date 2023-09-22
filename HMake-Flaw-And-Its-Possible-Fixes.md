@@ -134,76 +134,79 @@ Instead of an executable, the compiler could be a shared-library.
 Or there could be a separate driver supporting the functionality described here.
 Compilation pause and resume capability needs to be built into the compiler.
 HMake loads this driver dll or the compiler dll.
-Now it calls the following symbols ```newCompile``` and ```resumeCompile```.
+Now it calls the following symbols ```new_compile``` and ```resume_compile```.
 
 ```cpp
-struct String
+namespace buildsystem
+{
+
+struct string
 {
     const char *ptr;
     unsigned long size;
 };
 
 // Those char pointers that are pointing to the path are platform dependent i.e. whcar_t* in-case of Windows
-struct CompileOutput
+struct compile_output
 {
-    // if (!completed && !errorOccurred), then pointer to the compiler state to be preserved by the build-system, else
+    // if (!completed), then pointer to the compiler state to be preserved by the build-system, else nullptr
+    void *compiler_state;
+
+    // if (completed), then compiler output and errorOutput, else nullptr
+    string stdout;
+    string stderr;
+
+    // if (!completed), then the header-unit path the compiler is waiting on if any,
+    // else if (completed && !error_occurred), then the pointer to the returned bmi_file if any, else
     // nullptr
-    void *compilerState;
+    string bmi_file_or_header_unit_path;
 
-    // if (completed || errorOccurred), then compiler output and errorOutput, else nullptr
-    String stdout;
-    String stderr;
-
-    // if (!completed && !errorOccurred), then the header-unit path the compiler is waiting on if any,
-    // else if(completed && !errorOccurred), then the pointer to the returned ifcFile if any, else
+    // if (!completed), then the name of the module the compiler is waiting on if any,
+    // else if (completed && !error_occurred), then the pointer to the returned objectFile if any, else
     // nullptr
-    String ifcFileOrHeaderUnitPath;
+    string object_file_or_module_name;
 
-    // if (!completed && !errorOccurred), then the name of the module the compiler is waiting on if any,
-    // else if(completed && !errorOccurred), then the pointer to the returned objectFile if any, else
-    // nullptr
-    String objectFileOrModuleName;
-
-    // if completed == true, then the logicalName of exported module if any.
-    String logicalName;
+    // if (completed && !error_occurred), then the logical_name of exported module if any.
+    string logical_name;
 
     // Following is the array size, next is the array of header-includes.
-    unsigned long headerIncludesCount;
-    String *headerIncludes;
+    unsigned long header_includes_count;
+    string *header_includes;
 
-    // true if compilation succeeded, false otherwise
+    // true if compilation completes, false otherwise
     bool completed;
 
-    // true if an error occurred
-    bool errorOccurred;
+    // if (completed), then true if an error occurred, false otherwise.
+    bool error_occurred;
 };
 
-CompileOutput newCompile(String compileCommand,
-                         String (*getFileContents)(String filePath));
-CompileOutput resumeCompile(void *compilerState, String ifcFile);
-String getObjectFile(String ifcFile);
+compile_output new_compile(string compile_command, string (*get_file_contents)(string file_path));
+compile_output resume_compile(void *compiler_state, string bmi_file);
+string get_object_file(string bmi_file);
+
+} // namespace buildsystem
 ```
 
-The compiler calls ```newCompile``` function passing it the
-compile-command for the module file.
+The compiler calls ```new_compile``` function passing it the
+compile_command for the module file.
 The compile command, however, does not include any dependencies.
-If the compiler sees an import of a module, it sets the ```objectFileOrModuleName``` String
-of the ```CompileOutput``` return value.
+If the compiler sees an import of a module, it sets the ```object_file_or_module_name``` string
+of the ```compile_output``` return value.
 Same is the case for header-units but as mentioned in declaration,
-ifcFileOrHeaderUnitPath is used.
-The build-system now will preserve the ```compilerState``` and
+bmi_file_or_header_unit_path is used.
+The build-system now will preserve the ```compiler_state``` and
 will check if the required file is already built, or it needs to be built, or it is being built.
 Only after the file is available,
-the build-system will call ```resumeCompile``` function passing it the ifcFile.
-```resumeCompile``` is called until file has no dependency not provided and the compilation
+the build-system will call ```resume_compile``` function passing it the bmi_file.
+```resume_compile``` is called until file has no dependency not provided and the compilation
 succeeds.
-If only the ifcFile is returned and no objectFile on compilation completion,
+If only the bmi_file is returned and no objectFile on compilation completion,
 the build-system assumes that the compiler is using 2-phase model.
 In this case,
-on a different thread it will call ```getObjectFile``` to get objectFile.
+on a different thread it will call ```get_object_file``` to get objectFile.
 Distinction between the two models is discussed here:
 https://gitlab.kitware.com/cmake/cmake/-/issues/18355#note_1329192.
-The argument ```getFileContents``` is used by the compiler to get file contents of any file
+The argument ```get_file_contents``` is used by the compiler to get file contents of any file
 instead of reading itself.
 This means that a file does not get read twice for different compilations.
 As compilation completes, build-system will write ifc and object files to the memory as-well.
