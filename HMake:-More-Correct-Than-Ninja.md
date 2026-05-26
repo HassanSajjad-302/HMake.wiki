@@ -904,6 +904,6 @@ For a LLVM Clang's build, Ninja's combined cache (`build.ninja` + `.ninja_log` +
 Whatever you are using today, it does not matter. Whether it be PCH, jumbo-build or destributed-build / caching, it does not matter. Switching to HMake would result in 2x-4x build speed-up.
 
 ### Post-Script
-1) Currently, HMake does not support restat which Ninja does. It is very simple in static-graph but if we are building modules, it is a touch difficult. However, there is a clear path and I would work on it later. I would also add extensive testing for that as-well. 
+1) HMake does not yet support restat, which Ninja does. The implementation is straightforward for static graphs but slightly difficult when modules are involved. There is a clear path forward; this will be addressed in a later iteration along with comprehensive tests. 
 2) Added a new test that comprehensively covers workflows where a code-generation tool is compiled as part of the build, run to produce source files, and then those outputs are consumed by subsequent targets. This is straightforward to express in HMake and behaves exactly as expected ? including arbitrarily deep chains where the code-generator itself depends on code produced by another in-build code-gen tool. 
 3) Further improved the build algorithm so that IPC-based builds now behave correctly even under constrained configurations such as 32 threads with 15 GB of RAM. See the comments on RealBTarget::insertionIndex for details.
